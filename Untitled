@@ -1,0 +1,6 @@
+
+# Cron interno (node-cron) — opcional; llama runAutoMessagesJob sin HTTP
+AUTO_MESSAGES_CRON_ENABLED=false
+# Cada 1 min
+AUTO_MESSAGES_CRON_EXPR=*/1 * * * *
+AUTO_MESSAGES_CRON_TZ=America/Argentina/Cordoba

@@ -1,0 +1,51 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { prisma } from "@/lib/prisma";
+import { requireSession } from "@/lib/api-auth";
+import { hasPermission } from "@/lib/auth/permissions";
+import { generateBotReplyText } from "@/lib/bots/generate-reply";
+import { buildBotSystemPrompt } from "@/lib/bots/system-prompt";
+import { apiError } from "@/lib/api-errors";
+
+export const dynamic = "force-dynamic";
+
+const schema = z.object({
+  botId: z.number().int(),
+  messages: z.array(
+    z.object({
+      direction: z.string(),
+      senderType: z.string(),
+      body: z.string().nullable(),
+    })
+  ),
+});
+
+export async function POST(req: Request) {
+  const auth = await requireSession();
+  if (auth instanceof NextResponse) return auth;
+
+  if (
+    !hasPermission(auth.session, "bots:read") &&
+    !hasPermission(auth.session, "*")
+  ) {
+    return NextResponse.json({ error: "Prohibido" }, { status: 403 });
+  }
+
+  try {
+    const body = schema.parse(await req.json());
+    const bot = await prisma.bot.findUnique({ where: { id: body.botId } });
+    if (!bot || !bot.activo) {
+      return NextResponse.json({ error: "Bot no encontrado" }, { status: 404 });
+    }
+
+    const text = await generateBotReplyText({
+      promptText: buildBotSystemPrompt(bot),
+      model: bot.model,
+      messages: body.messages,
+    });
+
+    return NextResponse.json({ text, preview: true });
+  } catch (e) {
+    return apiError(e);
+  }
+}

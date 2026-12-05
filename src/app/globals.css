@@ -1,0 +1,146 @@
+@import "tailwindcss";
+
+/* Forzar tema claro: evita texto claro sobre fondos blancos del admin */
+:root {
+  color-scheme: light;
+  --background: #f0f4f8;
+  --foreground: #0f172a;
+  --muted: #475569;
+  --muted-light: #64748b;
+  --border: #cbd5e1;
+  --surface: #ffffff;
+  --accent: #0f766e;
+  --accent-fg: #ffffff;
+  --primary: #0d9488;
+  --primary-hover: #0f766e;
+  --primary-fg: #ffffff;
+  --warning: #b45309;
+  --success: #15803d;
+  --chat-inbound-bg: #ffffff;
+  --chat-inbound-border: #e2e8f0;
+  --chat-outbound-bg: #0d9488;
+  --chat-outbound-fg: #f0fdfa;
+  --chat-area-bg: #e8eef4;
+  --sidebar-bg: #0f172a;
+  --sidebar-fg: #e2e8f0;
+  --sidebar-active: #0d9488;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Tipografía admin con contraste alto */
+.admin-main h1 {
+  color: var(--foreground);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.admin-main h2 {
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.admin-main p,
+.admin-main li {
+  color: var(--muted);
+}
+
+/* Chat: no heredar gris oscuro en burbujas */
+.admin-main .chat-thread p {
+  color: inherit;
+}
+
+.chat-bubble-inbound {
+  background: var(--chat-inbound-bg);
+  color: #0f172a;
+  border: 1px solid var(--chat-inbound-border);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.06);
+}
+
+.chat-bubble-outbound {
+  background: var(--chat-outbound-bg);
+  color: var(--chat-outbound-fg);
+  box-shadow: 0 2px 8px rgb(13 148 136 / 0.25);
+}
+
+.chat-bubble-meta {
+  opacity: 0.85;
+  font-size: 0.7rem;
+}
+
+.chat-bubble-outbound .chat-bubble-meta {
+  color: #ccfbf1;
+}
+
+.chat-bubble-inbound .chat-bubble-meta {
+  color: #64748b;
+}
+
+/* Modo preview */
+.preview-shell {
+  box-shadow: inset 0 0 0 3px #f59e0b;
+  background: linear-gradient(180deg, #fffbeb 0%, #ffffff 120px);
+}
+
+.preview-banner {
+  background: linear-gradient(90deg, #fbbf24, #f59e0b, #fbbf24);
+  color: #451a03;
+}
+
+.preview-badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 9999px;
+  background: #f59e0b;
+  color: #451a03;
+  padding: 0.125rem 0.625rem;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.preview-chat-area {
+  background: repeating-linear-gradient(
+    -45deg,
+    #fffbeb,
+    #fffbeb 12px,
+    #fef3c7 12px,
+    #fef3c7 24px
+  ) !important;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 9999px;
+  padding: 0.125rem 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.badge-success {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.badge-muted {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.badge-channel {
+  background: #e0f2fe;
+  color: #0369a1;
+}

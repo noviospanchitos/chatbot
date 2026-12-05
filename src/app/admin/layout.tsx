@@ -1,0 +1,12 @@
+import { Sidebar } from "@/components/Sidebar";
+
+export default function AdminLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex min-h-screen text-slate-900" style={{ background: "var(--background)" }}>
+      <Sidebar />
+      <main className="admin-main flex-1 overflow-auto bg-white text-slate-900 shadow-sm">
+        {children}
+      </main>
+    </div>
+  );
+}

@@ -1,0 +1,419 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum EntityStatus {
+  ACTIVO
+  INACTIVO
+  BAJA
+}
+
+enum RoleStatus {
+  ACTIVO
+  INACTIVO
+}
+
+enum ConversationStatus {
+  open
+  closed
+  archived
+}
+
+enum AgentStatus {
+  ON
+  OFF
+}
+
+enum BotAssignmentSource {
+  auto
+  manual
+}
+
+enum MessageDirection {
+  inbound
+  outbound
+}
+
+enum MessageSenderType {
+  persona
+  bot
+  human_agent
+  system
+}
+
+enum TagScope {
+  conversation
+  persona
+  both
+}
+
+enum TagCardinality {
+  single
+  multiple
+}
+
+enum TagEntityType {
+  conversation
+  persona
+}
+
+enum TagSource {
+  manual
+  auto
+}
+
+enum AutoMessageScope {
+  global
+  group
+}
+
+enum AutoMessageContentMode {
+  template
+  ai
+}
+
+model Channel {
+  id                 Int      @id @default(autoincrement())
+  slug               String   @unique @db.VarChar(60)
+  nombre             String   @db.VarChar(120)
+  kapsoPhoneNumberId String   @unique @db.VarChar(255)
+  activo             Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  channelBots        ChannelBot[]
+  conversations      Conversation[]
+  autoMessageRules   AutoMessageRule[]
+}
+
+model Bot {
+  id                Int          @id @default(autoincrement())
+  slug              String       @unique @db.VarChar(80)
+  nombre            String       @db.VarChar(160)
+  promptText        String       @db.LongText
+  taggingPromptText String?      @db.LongText
+  model             String       @default("gpt-4.1-mini") @db.VarChar(80)
+  version    String?      @db.VarChar(40)
+  activo     Boolean      @default(true)
+  /// URL de una tienda Tiendanube; su catálogo (stock por talle) se sincroniza y se agrega al prompt
+  catalogUrl      String?   @db.VarChar(500)
+  catalogText     String?   @db.LongText
+  catalogSyncedAt DateTime?
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  channelBots         ChannelBot[]
+  conversations       Conversation[]
+  botHistoryFrom      ConversationBotHistory[] @relation("BotHistoryFrom")
+  botHistoryTo        ConversationBotHistory[] @relation("BotHistoryTo")
+  leadGroupsDefault   LeadGroup[]              @relation("LeadGroupDefaultBot")
+  autoMessageRules    AutoMessageRule[]
+}
+
+model ChannelBot {
+  id             Int      @id @default(autoincrement())
+  channelId      Int
+  botId          Int
+  weight         Int      @default(100)
+  experimentSlug String?  @db.VarChar(80)
+  activo         Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  channel Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  bot     Bot     @relation(fields: [botId], references: [id], onDelete: Cascade)
+
+  @@unique([channelId, botId])
+  @@index([channelId, activo])
+}
+
+model Persona {
+  id        Int          @id @default(autoincrement())
+  telefono  String?      @db.VarChar(50)
+  nombre    String?      @db.VarChar(255)
+  email     String?      @db.VarChar(255)
+  estado    EntityStatus @default(ACTIVO)
+  notas     String?      @db.Text
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  conversations   Conversation[]
+  leadGroupMembers LeadGroupMember[]
+
+  @@index([telefono])
+  @@index([estado])
+}
+
+model Conversation {
+  id                  Int                 @id @default(autoincrement())
+  personaId           Int
+  channelId           Int
+  botId               Int
+  botAssignedAt       DateTime            @default(now())
+  botAssignmentSource BotAssignmentSource @default(auto)
+  status              ConversationStatus  @default(open)
+  agentStatus         AgentStatus         @default(ON)
+  assignedUserId      Int?
+  assignedAt          DateTime?
+  assignedByUserId    Int?
+  handedOff           Boolean             @default(false)
+  lastMessageText     String?             @db.Text
+  lastMessageAt       DateTime?
+  lastInboundAt       DateTime?
+  lastOutboundAt      DateTime?
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+
+  persona            Persona                         @relation(fields: [personaId], references: [id])
+  channel            Channel                         @relation(fields: [channelId], references: [id])
+  bot                Bot                             @relation(fields: [botId], references: [id])
+  assignedUser       User?                           @relation("AssignedConversations", fields: [assignedUserId], references: [id], onDelete: SetNull)
+  assignedByUser     User?                           @relation("AssignmentsPerformed", fields: [assignedByUserId], references: [id], onDelete: SetNull)
+  messages           Message[]
+  botHistory         ConversationBotHistory[]
+  assignmentHistory  ConversationAssignmentHistory[]
+  autoMessageDeliveries AutoMessageDelivery[]
+
+  @@index([channelId, status, lastMessageAt])
+  @@index([personaId, channelId, status])
+  @@index([assignedUserId, status, lastMessageAt])
+  @@index([status, lastInboundAt, lastOutboundAt])
+}
+
+model ConversationBotHistory {
+  id             Int                 @id @default(autoincrement())
+  conversationId Int
+  fromBotId      Int?
+  toBotId        Int
+  source         BotAssignmentSource
+  changedAt      DateTime            @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  fromBot      Bot?           @relation("BotHistoryFrom", fields: [fromBotId], references: [id], onDelete: SetNull)
+  toBot        Bot            @relation("BotHistoryTo", fields: [toBotId], references: [id])
+
+  @@index([conversationId, changedAt])
+}
+
+model ConversationAssignmentHistory {
+  id                Int      @id @default(autoincrement())
+  conversationId    Int
+  fromUserId        Int?
+  toUserId          Int?
+  performedByUserId Int
+  note              String?  @db.VarChar(500)
+  createdAt         DateTime @default(now())
+
+  conversation    Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  fromUser        User?        @relation("AssignmentFrom", fields: [fromUserId], references: [id], onDelete: SetNull)
+  toUser          User?        @relation("AssignmentTo", fields: [toUserId], references: [id], onDelete: SetNull)
+  performedByUser User         @relation("AssignmentPerformed", fields: [performedByUserId], references: [id])
+
+  @@index([conversationId, createdAt])
+}
+
+model Message {
+  id             BigInt            @id @default(autoincrement())
+  conversationId Int
+  direction      MessageDirection
+  senderType     MessageSenderType
+  senderUserId   Int?
+  type           String            @default("text") @db.VarChar(32)
+  body           String?           @db.Text
+  mediaUrl       String?           @db.VarChar(2048)
+  transcript     String?           @db.Text
+  kapsoWamid     String?           @unique @db.VarChar(255)
+  kapsoStatus    String?           @db.VarChar(32)
+  metadata       Json?
+  sentAt         DateTime
+  createdAt      DateTime          @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderUser   User?          @relation(fields: [senderUserId], references: [id], onDelete: SetNull)
+
+  @@index([conversationId, sentAt])
+}
+
+model TagCategory {
+  id          Int            @id @default(autoincrement())
+  key         String         @unique @db.VarChar(60)
+  nombre      String         @db.VarChar(120)
+  descripcion String?        @db.Text
+  scope       TagScope       @default(conversation)
+  cardinality TagCardinality @default(single)
+  activo      Boolean        @default(true)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  tags Tag[]
+}
+
+model Tag {
+  id          Int      @id @default(autoincrement())
+  categoryId  Int
+  key         String   @unique @db.VarChar(120)
+  nombre      String   @db.VarChar(160)
+  descripcion String?  @db.Text
+  activo      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  category    TagCategory    @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  assignments TagAssignment[]
+
+  @@index([categoryId, activo])
+}
+
+model TagAssignment {
+  id               BigInt        @id @default(autoincrement())
+  tagId            Int
+  entityType       TagEntityType
+  entityId         Int
+  source           TagSource     @default(manual)
+  assignedByUserId Int?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  tag            Tag   @relation(fields: [tagId], references: [id], onDelete: Cascade)
+  assignedByUser User? @relation(fields: [assignedByUserId], references: [id], onDelete: SetNull)
+
+  @@unique([entityType, entityId, tagId])
+  @@index([entityType, entityId])
+}
+
+model TaggingRun {
+  id                BigInt        @id @default(autoincrement())
+  entityType        TagEntityType
+  entityId          Int
+  triggeredByUserId Int?
+  model             String        @db.VarChar(80)
+  rawJson           Json
+  appliedKeys       Json
+  createdAt         DateTime      @default(now())
+
+  triggeredByUser User? @relation(fields: [triggeredByUserId], references: [id], onDelete: SetNull)
+}
+
+model Role {
+  id          Int        @id @default(autoincrement())
+  key         String     @unique @db.VarChar(60)
+  nombre      String     @db.VarChar(120)
+  descripcion String?    @db.Text
+  permissions Json
+  estado      RoleStatus @default(ACTIVO)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  userRoles UserRole[]
+}
+
+model User {
+  id           Int          @id @default(autoincrement())
+  nombre       String       @db.VarChar(255)
+  email        String       @unique @db.VarChar(255)
+  telefono     String?      @db.VarChar(50)
+  passwordHash String       @db.VarChar(255)
+  estado       EntityStatus @default(ACTIVO)
+  lastLoginAt  DateTime?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  userRoles                 UserRole[]
+  assignedConversations     Conversation[]                  @relation("AssignedConversations")
+  assignmentsPerformed      Conversation[]                  @relation("AssignmentsPerformed")
+  messagesSent              Message[]
+  tagAssignments            TagAssignment[]
+  taggingRuns               TaggingRun[]
+  assignmentHistoryFrom     ConversationAssignmentHistory[] @relation("AssignmentFrom")
+  assignmentHistoryTo       ConversationAssignmentHistory[] @relation("AssignmentTo")
+  assignmentHistoryPerformed ConversationAssignmentHistory[] @relation("AssignmentPerformed")
+}
+
+model UserRole {
+  userId    Int
+  roleId    Int
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+}
+
+model AutoMessageSettings {
+  id             Int      @id @default(1)
+  enabled        Boolean  @default(false)
+  pauseOnHandoff Boolean  @default(true)
+  requireAgentOn Boolean  @default(false)
+  updatedAt      DateTime @updatedAt
+}
+
+model AutoMessageRule {
+  id              Int                    @id @default(autoincrement())
+  nombre          String                 @db.VarChar(160)
+  activo          Boolean                @default(true)
+  orden           Int                    @default(1)
+  scope           AutoMessageScope
+  leadGroupId     Int?
+  channelId       Int?
+  delayMinutes    Int
+  contentMode     AutoMessageContentMode
+  messageTemplate String?                @db.Text
+  aiPromptAddon   String?                @db.Text
+  botId           Int?
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+
+  leadGroup  LeadGroup?            @relation(fields: [leadGroupId], references: [id], onDelete: Cascade)
+  channel    Channel?              @relation(fields: [channelId], references: [id], onDelete: SetNull)
+  bot        Bot?                  @relation(fields: [botId], references: [id], onDelete: SetNull)
+  deliveries AutoMessageDelivery[]
+
+  @@index([activo, scope, orden])
+  @@index([leadGroupId])
+}
+
+model AutoMessageDelivery {
+  id             Int      @id @default(autoincrement())
+  conversationId Int
+  ruleId         Int
+  sentAt         DateTime @default(now())
+
+  conversation Conversation    @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  rule         AutoMessageRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, ruleId])
+  @@index([conversationId])
+}
+
+model LeadGroup {
+  id            Int      @id @default(autoincrement())
+  nombre        String   @db.VarChar(160)
+  descripcion   String?  @db.Text
+  activo        Boolean  @default(true)
+  defaultBotId  Int?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  defaultBot         Bot?               @relation("LeadGroupDefaultBot", fields: [defaultBotId], references: [id], onDelete: SetNull)
+  members          LeadGroupMember[]
+  autoMessageRules AutoMessageRule[]
+}
+
+model LeadGroupMember {
+  id          Int      @id @default(autoincrement())
+  leadGroupId Int
+  personaId   Int
+  createdAt   DateTime @default(now())
+
+  leadGroup LeadGroup @relation(fields: [leadGroupId], references: [id], onDelete: Cascade)
+  persona   Persona   @relation(fields: [personaId], references: [id], onDelete: Cascade)
+
+  @@unique([leadGroupId, personaId])
+  @@index([personaId])
+}
