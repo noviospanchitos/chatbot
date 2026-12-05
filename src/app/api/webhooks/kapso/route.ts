@@ -10,15 +10,25 @@ export async function POST(req: Request) {
   const response = NextResponse.json({ ok: true });
 
   if (!isInbound(body)) {
+    const message = body.message as { kapso?: { direction?: string } } | undefined;
+    console.log(
+      `[webhook/kapso] ignorado (no inbound): keys=${Object.keys(body).join(",")} direction=${message?.kapso?.direction ?? "-"}`
+    );
     return response;
   }
 
   const parsed = extractKapsoMessageInfo(body);
 
   setImmediate(() => {
-    ingestInboundKapsoMessage(parsed).catch((e) => {
-      console.error("[webhook/kapso]", e);
-    });
+    ingestInboundKapsoMessage(parsed)
+      .then((result) => {
+        console.log(
+          `[webhook/kapso] phoneNumberId=${parsed.phoneNumberId ?? "-"} resultado=${JSON.stringify(result)}`
+        );
+      })
+      .catch((e) => {
+        console.error(`[webhook/kapso] phoneNumberId=${parsed.phoneNumberId ?? "-"} error:`, e);
+      });
   });
 
   return response;
