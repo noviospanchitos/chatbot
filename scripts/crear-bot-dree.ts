@@ -2,7 +2,8 @@
  * Crea el "Bot DREE" (demo para la tienda DREE en Tiendanube), lo deja como único bot
  * de la línea principal y sincroniza su catálogo.
  * Uso (después de `npx prisma db seed`): npx tsx scripts/crear-bot-dree.ts
- * Si el bot ya existe no pisa su prompt (puede haberse editado desde el panel).
+ * Si el bot ya existe no pisa su prompt (puede haberse editado desde el panel),
+ * salvo con --actualizar-prompt: npx tsx scripts/crear-bot-dree.ts --actualizar-prompt
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -17,7 +18,12 @@ async function main() {
   const promptText = readFileSync(join(__dirname, "..", "prisma", "bots", "dree-prompt.txt"), "utf8");
   const model = process.env.OPENAI_BOT_MODEL?.trim() || "openai/gpt-oss-120b";
 
-  const existing = await prisma.bot.findUnique({ where: { slug: SLUG } });
+  const updatePrompt = process.argv.includes("--actualizar-prompt");
+  const found = await prisma.bot.findUnique({ where: { slug: SLUG } });
+  const existing =
+    found && updatePrompt
+      ? await prisma.bot.update({ where: { id: found.id }, data: { promptText } })
+      : found;
   const bot =
     existing ??
     (await prisma.bot.create({
@@ -31,7 +37,13 @@ async function main() {
         activo: true,
       },
     }));
-  console.log(existing ? `Bot DREE ya existía (id ${bot.id}), no se modificó el prompt` : `Bot DREE creado (id ${bot.id})`);
+  console.log(
+    !found
+      ? `Bot DREE creado (id ${bot.id})`
+      : updatePrompt
+        ? `Bot DREE (id ${bot.id}): prompt actualizado desde prisma/bots/dree-prompt.txt`
+        : `Bot DREE ya existía (id ${bot.id}), no se modificó el prompt (usá --actualizar-prompt para reemplazarlo)`
+  );
 
   const channel = await prisma.channel.findUnique({ where: { slug: "principal" } });
   if (channel) {
