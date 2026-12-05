@@ -252,7 +252,7 @@ async function main() {
     update: { enabled: true, requireAgentOn: false },
   });
 
-  console.log("Seed OK. Admin:", email, "/", password);
+  console.log("Seed OK. Admin:", email);
 }
 
 main()
