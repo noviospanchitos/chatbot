@@ -22,11 +22,14 @@ export async function tryBotReply(conversationId: number) {
   if (!conversation.bot.activo) return;
   if (!conversation.persona.telefono) return;
 
-  const messages = await prisma.message.findMany({
-    where: { conversationId },
-    orderBy: { sentAt: "asc" },
-    take: 40,
-  });
+  // Últimos 20 mensajes (los más recientes), en orden cronológico
+  const messages = (
+    await prisma.message.findMany({
+      where: { conversationId },
+      orderBy: { sentAt: "desc" },
+      take: 20,
+    })
+  ).reverse();
 
   const history = buildTranscriptLines(messages);
   const client = new OpenAI({ apiKey });

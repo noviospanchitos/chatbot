@@ -139,46 +139,44 @@ function hasStock(v: CatalogVariant): boolean {
   return v.available && (v.stock === null || v.stock > 0);
 }
 
+/** "$85.000,00" → "$85.000" (menos texto para el modelo) */
+function shortPrice(price: string): string {
+  return price.replace(/,00$/, "");
+}
+
+/**
+ * Una línea compacta por producto con stock: solo los talles disponibles
+ * (los que no figuran no tienen stock), para no pasar el límite de tokens del modelo.
+ */
 function formatProduct(p: CatalogProduct): string {
   const path = new URL(p.url).pathname;
   const inStock = p.variants.filter(hasStock);
-  const outOfStock = p.variants.filter((v) => !hasStock(v));
 
-  // El precio relevante es el de los talles con stock (los agotados pueden tener otro precio)
-  const priced = inStock.length > 0 ? inStock : p.variants;
-  const prices = [...new Set(priced.map((v) => v.price))];
-  const first = priced[0];
+  const prices = [...new Set(inStock.map((v) => v.price))];
+  const first = inStock[0];
   const priceText =
     prices.length === 1 && first
-      ? `${first.price}${first.transferPrice ? ` (transferencia ${first.transferPrice})` : ""}`
-      : "precio según variante";
+      ? `${shortPrice(first.price)}${first.transferPrice ? ` (transf. ${shortPrice(first.transferPrice)})` : ""}`
+      : "precio según talle";
 
-  const variantText = (v: CatalogVariant) => {
-    const units = v.stock === null ? "" : ` (${v.stock} u.)`;
-    const price = prices.length > 1 ? ` ${v.price}` : "";
-    return `${v.label || "único"}${units}${price}`;
-  };
+  const variantText = (v: CatalogVariant) =>
+    `${v.label || "único"}${prices.length > 1 ? ` ${shortPrice(v.price)}` : ""}`;
 
-  if (inStock.length === 0) {
-    return `- ${p.name} | ${priceText} | AGOTADO en todos los talles | ${path}`;
-  }
-
-  const parts = [`- ${p.name}`, priceText, `CON STOCK: ${inStock.map(variantText).join(", ")}`];
-  if (outOfStock.length > 0) {
-    parts.push(`SIN STOCK: ${outOfStock.map((v) => v.label || "único").join(", ")}`);
-  }
-  parts.push(path);
-  return parts.join(" | ");
+  return `- ${p.name} | ${priceText} | talles: ${inStock.map(variantText).join(", ")} | ${path}`;
 }
 
 export function formatCatalogText(products: CatalogProduct[], storeUrl: string, syncedAt: Date): string {
-  const sorted = [...products].sort((a, b) => {
-    const sa = a.variants.some(hasStock) ? 0 : 1;
-    const sb = b.variants.some(hasStock) ? 0 : 1;
-    return sa - sb || a.name.localeCompare(b.name, "es");
-  });
+  const byName = (a: CatalogProduct, b: CatalogProduct) => a.name.localeCompare(b.name, "es");
+  const available = products.filter((p) => p.variants.some(hasStock)).sort(byName);
+  const soldOut = products.filter((p) => !p.variants.some(hasStock)).sort(byName);
 
   const fecha = syncedAt.toLocaleString("es-AR", { timeZone: "America/Argentina/Buenos_Aires" });
-  const header = `Tienda: ${normalizeStoreUrl(storeUrl).origin} — ${products.length} productos — actualizado ${fecha}`;
-  return [header, ...sorted.map(formatProduct)].join("\n");
+  const lines = [
+    `Tienda: ${normalizeStoreUrl(storeUrl).origin} — actualizado ${fecha}`,
+    ...available.map(formatProduct),
+  ];
+  if (soldOut.length > 0) {
+    lines.push(`AGOTADOS (sin stock en ningún talle): ${soldOut.map((p) => p.name).join(", ")}`);
+  }
+  return lines.join("\n");
 }

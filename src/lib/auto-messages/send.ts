@@ -36,11 +36,14 @@ export async function sendAutoMessageForRule(params: {
     if (!bot.activo) {
       return { ok: false, reason: "bot_inactive" };
     }
-    const messages = await prisma.message.findMany({
-      where: { conversationId: conversation.id },
-      orderBy: { sentAt: "asc" },
-      take: 40,
-    });
+    // Últimos 20 mensajes (los más recientes), en orden cronológico
+    const messages = (
+      await prisma.message.findMany({
+        where: { conversationId: conversation.id },
+        orderBy: { sentAt: "desc" },
+        take: 20,
+      })
+    ).reverse();
     try {
       text = await generateAutoMessageAiText({
         promptText: buildBotSystemPrompt(bot),
