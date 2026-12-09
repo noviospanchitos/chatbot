@@ -4,6 +4,7 @@ import { sendKapsoImageMessage, sendKapsoTextMessage } from "@/lib/kapso/send-me
 import { buildTranscriptLines } from "@/lib/messages/build-transcript";
 import { buildBotSystemPrompt } from "@/lib/bots/system-prompt";
 import { extractBotImages } from "@/lib/bots/media";
+import { extractHandoffs, notifyHandoff } from "@/lib/bots/handoff";
 
 const BOT_MODEL = process.env.OPENAI_BOT_MODEL || "gpt-4.1-mini";
 const IMAGE_REPEAT_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -53,9 +54,11 @@ export async function tryBotReply(conversationId: number) {
   const raw = completion.choices[0]?.message?.content?.trim();
   if (!raw) return;
 
-  const { text, images } = extractBotImages(raw, conversation.bot.slug);
+  const withoutImages = extractBotImages(raw, conversation.bot.slug);
+  const { text, reasons } = extractHandoffs(withoutImages.text);
+  const images = withoutImages.images;
   console.log(
-    `[bot-reply] conv=${conversationId} imagenes pedidas: ${images.map((i) => i.key).join(",") || "ninguna"}`
+    `[bot-reply] conv=${conversationId} imagenes pedidas: ${images.map((i) => i.key).join(",") || "ninguna"} | derivaciones: ${reasons.join(",") || "ninguna"}`
   );
   const phoneNumberId = conversation.channel.kapsoPhoneNumberId;
   const to = conversation.persona.telefono;
@@ -120,6 +123,12 @@ export async function tryBotReply(conversationId: number) {
     } catch (e) {
       console.error(`[bot-reply] no se pudo enviar la imagen ${image.key}:`, e);
     }
+  }
+
+  if (reasons.length > 0) {
+    await notifyHandoff(conversationId, reasons).catch((e) => {
+      console.error(`[bot-reply] conv=${conversationId} no se pudo marcar la derivación:`, e);
+    });
   }
 
   if (!lastSent) return;

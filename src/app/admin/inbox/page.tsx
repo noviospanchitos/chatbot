@@ -17,6 +17,7 @@ type ConvRow = {
   channel: { nombre: string };
   bot: { nombre: string };
   assignedUser: { id: number; nombre: string } | null;
+  pendientes: string[];
 };
 
 type ConversationsResponse = {
@@ -43,6 +44,7 @@ export default function InboxPage() {
       });
       if (assigned === "me") params.set("assigned", "me");
       else if (assigned === "unassigned") params.set("assigned", "unassigned");
+      else if (assigned === "pending") params.set("pending", "1");
       const res = await fetch(`/api/conversations?${params}`);
       if (!res.ok) throw new Error("Error al cargar");
       return res.json() as Promise<ConversationsResponse>;
@@ -62,6 +64,7 @@ export default function InboxPage() {
     { key: "all", label: "Todas" },
     { key: "unassigned", label: "Sin asignar" },
     { key: "me", label: "Mías" },
+    { key: "pending", label: "Pendientes equipo" },
   ];
 
   return (
@@ -115,6 +118,14 @@ export default function InboxPage() {
                   <span className="rounded bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-700">
                     {c.channel.nombre}
                   </span>
+                  {c.pendientes.map((p) => (
+                    <span
+                      key={p}
+                      className="rounded bg-orange-100 px-2 py-0.5 text-xs font-semibold text-orange-900"
+                    >
+                      Pendiente: {p}
+                    </span>
+                  ))}
                 </div>
                 <p className="truncate text-sm text-zinc-700">
                   {c.lastMessageText || "Sin mensajes"}

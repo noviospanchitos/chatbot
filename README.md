@@ -59,6 +59,14 @@ Ver `.env.example`.
 | `AUTO_MESSAGES_CRON_TZ` | Zona horaria (default `America/Argentina/Cordoba`) |
 | `CATALOG_SYNC_ENABLED` | `true` para sincronizar el catálogo de las tiendas Tiendanube de los bots |
 | `CATALOG_SYNC_CRON_EXPR` | Expresión cron de la sincronización (default `*/30 * * * *`, cada 30 min) |
+| `NOTIFY_EMAIL_TO` | Email del equipo que recibe los avisos de casos derivados por el bot |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | Servidor de correo para esos avisos (ej. Gmail: `smtp.gmail.com`, `587`, la cuenta y una contraseña de aplicación) |
+| `SMTP_FROM` | Opcional: remitente de los avisos (por defecto, `SMTP_USER`) |
+| `APP_URL` | Opcional: URL pública del panel para el link del aviso (en Railway se usa `RAILWAY_PUBLIC_DOMAIN`) |
+
+## Derivaciones al equipo
+
+Cuando el bot le dice al cliente que una persona lo va a revisar, escribe una marca invisible (`[[DERIVAR:envio]]`, `reclamo`, `pago`, `cita`, `cambio` u `otro`). El sistema etiqueta la conversación como **Pendiente equipo** (pestaña *Pendientes equipo* del Inbox) y manda un email a `NOTIFY_EMAIL_TO`, una sola vez por motivo pendiente. Para cerrarlo, sacá la etiqueta desde *Editar etiquetas* en la conversación.
 
 ## Catálogo de tienda (Tiendanube)
 

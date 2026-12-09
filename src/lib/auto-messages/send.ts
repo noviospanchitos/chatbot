@@ -6,6 +6,7 @@ import { renderAutoMessageTemplate } from "./render-template";
 import { generateAutoMessageAiText } from "./generate-ai";
 import { buildBotSystemPrompt } from "@/lib/bots/system-prompt";
 import { extractBotImages } from "@/lib/bots/media";
+import { extractHandoffs } from "@/lib/bots/handoff";
 
 type RuleWithBot = AutoMessageRule & { bot: Bot | null };
 
@@ -53,7 +54,7 @@ export async function sendAutoMessageForRule(params: {
         messages,
       });
       // Los seguimientos van solo como texto: se descartan las marcas de imagen
-      text = extractBotImages(raw, bot.slug).text;
+      text = extractHandoffs(extractBotImages(raw, bot.slug).text).text;
     } catch (e) {
       const msg = e instanceof Error ? e.message : "ai_error";
       return { ok: false, reason: msg };

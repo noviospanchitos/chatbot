@@ -6,6 +6,7 @@ import { hasPermission } from "@/lib/auth/permissions";
 import { generateBotReplyText } from "@/lib/bots/generate-reply";
 import { buildBotSystemPrompt } from "@/lib/bots/system-prompt";
 import { extractBotImages } from "@/lib/bots/media";
+import { extractHandoffs, HANDOFF_REASONS } from "@/lib/bots/handoff";
 import { apiError } from "@/lib/api-errors";
 
 export const dynamic = "force-dynamic";
@@ -46,9 +47,13 @@ export async function POST(req: Request) {
     });
 
     // En WhatsApp la imagen va en un mensaje aparte; en la simulación se avisa con una línea
-    const { text, images } = extractBotImages(raw, bot.slug);
+    const withoutImages = extractBotImages(raw, bot.slug);
+    const { text, reasons } = extractHandoffs(withoutImages.text);
+    const images = withoutImages.images;
     const imageNotes = images.map((img) => `📎 [Imagen: ${img.key}] ${img.caption}\n${img.url}`);
-    const previewText = [text, ...imageNotes].filter(Boolean).join("\n\n");
+    // En la simulación no se marca la conversación ni se manda email: solo se avisa
+    const handoffNotes = reasons.map((r) => `🙋 [Se derivaría al equipo: ${HANDOFF_REASONS[r]}]`);
+    const previewText = [text, ...imageNotes, ...handoffNotes].filter(Boolean).join("\n\n");
 
     return NextResponse.json({ text: previewText, images, preview: true });
   } catch (e) {

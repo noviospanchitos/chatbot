@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireSession, requirePerm } from "@/lib/api-auth";
 import { hasPermission } from "@/lib/auth/permissions";
 import type { Prisma } from "@prisma/client";
+import { HANDOFF_CATEGORY_KEY } from "@/lib/bots/handoff";
 
 export const dynamic = "force-dynamic";
 
@@ -49,6 +50,20 @@ export async function GET(req: Request) {
     };
   }
 
+  // Pendientes para el equipo: conversaciones con etiquetas de la categoría "pendiente_equipo"
+  if (url.searchParams.get("pending") === "1") {
+    const pendingIds = (
+      await prisma.tagAssignment.findMany({
+        where: {
+          entityType: "conversation",
+          tag: { category: { key: HANDOFF_CATEGORY_KEY } },
+        },
+        select: { entityId: true },
+      })
+    ).map((a) => a.entityId);
+    where.id = { in: pendingIds };
+  }
+
   const [total, rows] = await Promise.all([
     prisma.conversation.count({ where }),
     prisma.conversation.findMany({
@@ -65,10 +80,23 @@ export async function GET(req: Request) {
     }),
   ]);
 
+  const pendingRows = await prisma.tagAssignment.findMany({
+    where: {
+      entityType: "conversation",
+      entityId: { in: rows.map((r) => r.id) },
+      tag: { category: { key: HANDOFF_CATEGORY_KEY } },
+    },
+    select: { entityId: true, tag: { select: { nombre: true } } },
+  });
+  const pendingByConversation = new Map<number, string[]>();
+  for (const p of pendingRows) {
+    pendingByConversation.set(p.entityId, [...(pendingByConversation.get(p.entityId) ?? []), p.tag.nombre]);
+  }
+
   return NextResponse.json({
     total,
     page,
     limit,
-    data: rows,
+    data: rows.map((r) => ({ ...r, pendientes: pendingByConversation.get(r.id) ?? [] })),
   });
 }
