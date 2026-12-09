@@ -5,6 +5,7 @@ import { KapsoApiError } from "@/lib/kapso/errors";
 import { renderAutoMessageTemplate } from "./render-template";
 import { generateAutoMessageAiText } from "./generate-ai";
 import { buildBotSystemPrompt } from "@/lib/bots/system-prompt";
+import { extractBotImages } from "@/lib/bots/media";
 
 type RuleWithBot = AutoMessageRule & { bot: Bot | null };
 
@@ -45,15 +46,20 @@ export async function sendAutoMessageForRule(params: {
       })
     ).reverse();
     try {
-      text = await generateAutoMessageAiText({
+      const raw = await generateAutoMessageAiText({
         promptText: buildBotSystemPrompt(bot),
         model: bot.model,
         aiPromptAddon: rule.aiPromptAddon,
         messages,
       });
+      // Los seguimientos van solo como texto: se descartan las marcas de imagen
+      text = extractBotImages(raw, bot.slug).text;
     } catch (e) {
       const msg = e instanceof Error ? e.message : "ai_error";
       return { ok: false, reason: msg };
+    }
+    if (!text) {
+      return { ok: false, reason: "empty_ai_text" };
     }
     senderType = "bot";
   }

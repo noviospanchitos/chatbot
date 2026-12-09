@@ -1,10 +1,12 @@
 import OpenAI from "openai";
 import { prisma } from "@/lib/prisma";
-import { sendKapsoTextMessage } from "@/lib/kapso/send-message";
+import { sendKapsoImageMessage, sendKapsoTextMessage } from "@/lib/kapso/send-message";
 import { buildTranscriptLines } from "@/lib/messages/build-transcript";
 import { buildBotSystemPrompt } from "@/lib/bots/system-prompt";
+import { extractBotImages } from "@/lib/bots/media";
 
 const BOT_MODEL = process.env.OPENAI_BOT_MODEL || "gpt-4.1-mini";
+const IMAGE_REPEAT_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 export async function tryBotReply(conversationId: number) {
   const apiKey = process.env.API_KEY_OPENAI;
@@ -48,34 +50,79 @@ export async function tryBotReply(conversationId: number) {
     ],
   });
 
-  const text = completion.choices[0]?.message?.content?.trim();
-  if (!text) return;
+  const raw = completion.choices[0]?.message?.content?.trim();
+  if (!raw) return;
 
-  const { wamid } = await sendKapsoTextMessage({
-    phoneNumberId: conversation.channel.kapsoPhoneNumberId,
-    to: conversation.persona.telefono,
-    text,
-  });
+  const { text, images } = extractBotImages(raw, conversation.bot.slug);
+  const phoneNumberId = conversation.channel.kapsoPhoneNumberId;
+  const to = conversation.persona.telefono;
+  let lastSent: { body: string; at: Date } | null = null;
 
-  const now = new Date();
-  await prisma.message.create({
-    data: {
-      conversationId,
-      direction: "outbound",
-      senderType: "bot",
-      type: "text",
-      body: text,
-      kapsoWamid: wamid,
-      sentAt: now,
-    },
-  });
+  if (text) {
+    const { wamid } = await sendKapsoTextMessage({ phoneNumberId, to, text });
+    const now = new Date();
+    await prisma.message.create({
+      data: {
+        conversationId,
+        direction: "outbound",
+        senderType: "bot",
+        type: "text",
+        body: text,
+        kapsoWamid: wamid,
+        sentAt: now,
+      },
+    });
+    lastSent = { body: text, at: now };
+  }
+
+  for (const image of images) {
+    // No repetir la misma imagen a la misma persona en menos de 24 h
+    const recent = await prisma.message.findFirst({
+      where: {
+        conversationId,
+        direction: "outbound",
+        type: "image",
+        mediaUrl: image.url,
+        sentAt: { gte: new Date(Date.now() - IMAGE_REPEAT_WINDOW_MS) },
+      },
+    });
+    if (recent) continue;
+
+    try {
+      const { wamid } = await sendKapsoImageMessage({
+        phoneNumberId,
+        to,
+        imageUrl: image.url,
+        caption: image.caption,
+      });
+      const now = new Date();
+      await prisma.message.create({
+        data: {
+          conversationId,
+          direction: "outbound",
+          senderType: "bot",
+          type: "image",
+          body: image.caption,
+          mediaUrl: image.url,
+          kapsoWamid: wamid,
+          sentAt: now,
+          metadata: { botImage: image.key },
+        },
+      });
+      lastSent = { body: image.caption, at: now };
+    } catch (e) {
+      console.error(`[bot-reply] no se pudo enviar la imagen ${image.key}:`, e);
+    }
+  }
+
+  if (!lastSent) return;
 
   await prisma.conversation.update({
     where: { id: conversationId },
     data: {
-      lastMessageText: text.slice(0, 500),
-      lastMessageAt: now,
-      lastOutboundAt: now,
+      lastMessageText: lastSent.body.slice(0, 500),
+      lastMessageAt: lastSent.at,
+      lastOutboundAt: lastSent.at,
     },
   });
 

@@ -5,6 +5,7 @@ import { requireSession } from "@/lib/api-auth";
 import { hasPermission } from "@/lib/auth/permissions";
 import { generateBotReplyText } from "@/lib/bots/generate-reply";
 import { buildBotSystemPrompt } from "@/lib/bots/system-prompt";
+import { extractBotImages } from "@/lib/bots/media";
 import { apiError } from "@/lib/api-errors";
 
 export const dynamic = "force-dynamic";
@@ -38,13 +39,18 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Bot no encontrado" }, { status: 404 });
     }
 
-    const text = await generateBotReplyText({
+    const raw = await generateBotReplyText({
       promptText: buildBotSystemPrompt(bot),
       model: bot.model,
       messages: body.messages,
     });
 
-    return NextResponse.json({ text, preview: true });
+    // En WhatsApp la imagen va en un mensaje aparte; en la simulación se avisa con una línea
+    const { text, images } = extractBotImages(raw, bot.slug);
+    const imageNotes = images.map((img) => `📎 [Imagen: ${img.key}] ${img.caption}\n${img.url}`);
+    const previewText = [text, ...imageNotes].filter(Boolean).join("\n\n");
+
+    return NextResponse.json({ text: previewText, images, preview: true });
   } catch (e) {
     return apiError(e);
   }
