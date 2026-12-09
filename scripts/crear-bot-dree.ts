@@ -44,6 +44,9 @@ async function main() {
         ? `Bot DREE (id ${bot.id}): prompt actualizado desde prisma/bots/dree-prompt.txt`
         : `Bot DREE ya existía (id ${bot.id}), no se modificó el prompt (usá --actualizar-prompt para reemplazarlo)`
   );
+  console.log(
+    `Instrucción para enviar la guía de talles: ${bot.promptText.includes("[[IMAGEN:guia_talles]]") ? "sí" : "NO (prompt viejo)"}`
+  );
 
   const channel = await prisma.channel.findUnique({ where: { slug: "principal" } });
   if (channel) {

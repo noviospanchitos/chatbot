@@ -54,6 +54,9 @@ export async function tryBotReply(conversationId: number) {
   if (!raw) return;
 
   const { text, images } = extractBotImages(raw, conversation.bot.slug);
+  console.log(
+    `[bot-reply] conv=${conversationId} imagenes pedidas: ${images.map((i) => i.key).join(",") || "ninguna"}`
+  );
   const phoneNumberId = conversation.channel.kapsoPhoneNumberId;
   const to = conversation.persona.telefono;
   let lastSent: { body: string; at: Date } | null = null;
@@ -86,7 +89,10 @@ export async function tryBotReply(conversationId: number) {
         sentAt: { gte: new Date(Date.now() - IMAGE_REPEAT_WINDOW_MS) },
       },
     });
-    if (recent) continue;
+    if (recent) {
+      console.log(`[bot-reply] conv=${conversationId} imagen ${image.key} ya enviada en las ultimas 24 h`);
+      continue;
+    }
 
     try {
       const { wamid } = await sendKapsoImageMessage({
@@ -110,6 +116,7 @@ export async function tryBotReply(conversationId: number) {
         },
       });
       lastSent = { body: image.caption, at: now };
+      console.log(`[bot-reply] conv=${conversationId} imagen ${image.key} enviada`);
     } catch (e) {
       console.error(`[bot-reply] no se pudo enviar la imagen ${image.key}:`, e);
     }
