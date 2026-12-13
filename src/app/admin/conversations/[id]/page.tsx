@@ -35,6 +35,8 @@ export default function ConversationDetailPage() {
   const qc = useQueryClient();
   const bottomRef = useRef<HTMLDivElement>(null);
   const [text, setText] = useState("");
+  // En celular, botones y etiquetas quedan plegados para dejar lugar al chat
+  const [showTools, setShowTools] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -166,8 +168,8 @@ export default function ConversationDetailPage() {
   }
 
   return (
-    <div className="flex h-screen flex-col bg-white">
-      <header className="shrink-0 border-b border-slate-200 bg-white px-6 py-4 shadow-sm">
+    <div className="flex h-[calc(100dvh-3.5rem)] flex-col bg-white md:h-screen">
+      <header className="max-h-[60%] shrink-0 overflow-y-auto border-b border-slate-200 bg-white px-4 py-3 shadow-sm md:max-h-none md:overflow-visible md:px-6 md:py-4">
         <Link
           href="/admin/inbox"
           className="text-sm font-semibold text-teal-700 hover:text-teal-900"
@@ -181,6 +183,16 @@ export default function ConversationDetailPage() {
           <p className="text-sm text-slate-500">{conv.persona.telefono}</p>
         )}
 
+        <button
+          type="button"
+          onClick={() => setShowTools((v) => !v)}
+          aria-expanded={showTools}
+          className="mt-2 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 md:hidden"
+        >
+          {showTools ? "Ocultar opciones ▴" : "Opciones ▾"}
+        </button>
+
+        <div className={cn(showTools ? "block" : "hidden", "md:block")}>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <span className="badge badge-channel">{conv?.channel?.nombre}</span>
           <span className="rounded-full bg-violet-100 px-2.5 py-0.5 text-xs font-semibold text-violet-800">
@@ -256,6 +268,7 @@ export default function ConversationDetailPage() {
           personaId={conv?.persona?.id}
           onError={setActionError}
         />
+        </div>
 
         {actionError && (
           <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
@@ -300,7 +313,7 @@ export default function ConversationDetailPage() {
       </div>
 
       <form
-        className="shrink-0 border-t border-slate-200 bg-white p-4"
+        className="shrink-0 border-t border-slate-200 bg-white p-3 md:p-4"
         onSubmit={(e) => {
           e.preventDefault();
           if (text.trim()) sendMut.mutate(text.trim());

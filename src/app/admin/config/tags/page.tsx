@@ -188,7 +188,7 @@ export default function TagsConfigPage() {
   }
 
   return (
-    <div className="p-8">
+    <div className="p-4 md:p-8">
       <PageHeader
         title="Etiquetas"
         description="Catálogo de etiquetas para conversaciones y personas."
@@ -221,7 +221,7 @@ export default function TagsConfigPage() {
                   {cat.key} · {cat.scope} · {cat.cardinality}
                 </p>
               </div>
-              <div className="flex shrink-0 gap-2">
+              <div className="flex flex-wrap gap-2 sm:shrink-0">
                 <button
                   type="button"
                   className={btnSecondary()}

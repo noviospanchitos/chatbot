@@ -68,8 +68,8 @@ export default function InboxPage() {
   ];
 
   return (
-    <div className="p-8">
-      <div className="mb-6 flex items-center justify-between">
+    <div className="p-4 md:p-8">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-zinc-950">Inbox</h1>
           <p className="mt-1 text-sm text-zinc-600">Conversaciones de WhatsApp</p>
@@ -83,7 +83,7 @@ export default function InboxPage() {
         </button>
       </div>
 
-      <div className="mb-4 flex gap-2">
+      <div className="mb-4 flex flex-wrap gap-2">
         {tabs.map((t) => (
           <button
             key={t.key}
@@ -108,10 +108,10 @@ export default function InboxPage() {
           <li key={c.id}>
             <Link
               href={`/admin/conversations/${c.id}`}
-              className="flex items-start gap-4 px-4 py-3 hover:bg-zinc-50"
+              className="flex items-start gap-3 px-3 py-3 hover:bg-zinc-50 sm:gap-4 sm:px-4"
             >
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <span className="font-semibold text-zinc-950">
                     {c.persona.nombre || c.persona.telefono || "Sin nombre"}
                   </span>

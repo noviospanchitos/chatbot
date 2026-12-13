@@ -107,7 +107,7 @@ export default function LeadGroupsPage() {
   }
 
   return (
-    <div className="p-8">
+    <div className="p-4 md:p-8">
       <PageHeader
         title="Grupos de leads"
         description="Agrupá contactos y asigná un bot a todas sus conversaciones abiertas."

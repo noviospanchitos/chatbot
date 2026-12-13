@@ -58,6 +58,8 @@ export default function PreviewChatPage() {
   const bottomRef = useRef<HTMLDivElement>(null);
   const [messages, setMessages] = useState<PreviewMessage[]>(seedMessages);
   const [text, setText] = useState("");
+  // En celular, botones y etiquetas quedan plegados para dejar lugar al chat
+  const [showTools, setShowTools] = useState(false);
   const [composeAs, setComposeAs] = useState<ComposeAs>("agent");
   const [botId, setBotId] = useState<number | "">("");
   const [agentOn, setAgentOn] = useState(true);
@@ -244,13 +246,13 @@ export default function PreviewChatPage() {
   }
 
   return (
-    <div className="preview-shell flex h-screen flex-col">
-      <div className="preview-banner shrink-0 px-4 py-2 text-center text-sm font-bold tracking-wide text-amber-950">
+    <div className="preview-shell flex h-[calc(100dvh-3.5rem)] flex-col md:h-screen">
+      <div className="preview-banner shrink-0 px-4 py-1.5 text-center text-xs font-bold tracking-wide text-amber-950 md:py-2 md:text-sm">
         MODO PREVIEW — Simulación local · No se envía nada a Kapso / WhatsApp
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col bg-white">
-        <header className="shrink-0 border-b border-slate-200 bg-white px-6 py-4 shadow-sm">
+        <header className="max-h-[60%] shrink-0 overflow-y-auto border-b border-slate-200 bg-white px-4 py-3 shadow-sm md:max-h-none md:overflow-visible md:px-6 md:py-4">
           <Link
             href="/admin/inbox"
             className="text-sm font-semibold text-teal-700 hover:text-teal-900"
@@ -263,6 +265,16 @@ export default function PreviewChatPage() {
           </div>
           <p className="text-sm text-slate-500">{PREVIEW_PHONE_DISPLAY}</p>
 
+          <button
+            type="button"
+            onClick={() => setShowTools((v) => !v)}
+            aria-expanded={showTools}
+            className="mt-2 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 md:hidden"
+          >
+            {showTools ? "Ocultar opciones ▴" : "Opciones ▾ (bot, etiquetas…)"}
+          </button>
+
+          <div className={cn(showTools ? "block" : "hidden", "md:block")}>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <span className="badge badge-channel">{channelName}</span>
             <select
@@ -345,6 +357,7 @@ export default function PreviewChatPage() {
             }}
             onError={setActionError}
           />
+          </div>
 
           {actionError && (
             <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
@@ -392,7 +405,7 @@ export default function PreviewChatPage() {
         </div>
 
         <form
-          className="shrink-0 border-t border-slate-200 bg-white p-4"
+          className="shrink-0 border-t border-slate-200 bg-white p-3 md:p-4"
           onSubmit={(e) => {
             e.preventDefault();
             handleSend();

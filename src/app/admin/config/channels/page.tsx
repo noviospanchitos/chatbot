@@ -97,7 +97,7 @@ export default function ChannelsConfigPage() {
   }
 
   return (
-    <div className="p-8">
+    <div className="p-4 md:p-8">
       <PageHeader
         title="Canales"
         description="Líneas de WhatsApp conectadas a Kapso."
@@ -137,7 +137,7 @@ export default function ChannelsConfigPage() {
                   </div>
                 )}
               </div>
-              <div className="flex shrink-0 gap-2">
+              <div className="flex flex-wrap gap-2 sm:shrink-0">
                 <button type="button" className={btnSecondary()} onClick={() => openEdit(c)}>
                   Editar
                 </button>

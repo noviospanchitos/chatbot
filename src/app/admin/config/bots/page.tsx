@@ -234,7 +234,7 @@ export default function BotsConfigPage() {
   }
 
   return (
-    <div className="p-8">
+    <div className="p-4 md:p-8">
       <PageHeader
         title="Bots (A/B)"
         description="Variantes de prompt y pesos por canal."
@@ -284,7 +284,7 @@ export default function BotsConfigPage() {
                   </div>
                 )}
               </div>
-              <div className="flex shrink-0 gap-2">
+              <div className="flex flex-wrap gap-2 sm:shrink-0">
                 {b.catalogUrl && (
                   <button
                     type="button"
@@ -329,8 +329,8 @@ export default function BotsConfigPage() {
         </button>
       </div>
 
-      <div className="overflow-hidden rounded-lg border border-zinc-200">
-        <table className="w-full text-sm">
+      <div className="overflow-x-auto rounded-lg border border-zinc-200">
+        <table className="w-full min-w-[36rem] text-sm">
           <thead className="bg-zinc-100">
             <tr className="text-left">
               <th className="px-4 py-3 font-semibold text-zinc-900">Canal</th>

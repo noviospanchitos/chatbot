@@ -190,7 +190,7 @@ export default function FollowUpsConfigPage() {
   const settings = settingsData?.data;
 
   return (
-    <div className="p-8">
+    <div className="p-4 md:p-8">
       <PageHeader
         title="Seguimiento 24h"
         description="Mensajes automáticos si el lead no responde, dentro de la ventana de WhatsApp."

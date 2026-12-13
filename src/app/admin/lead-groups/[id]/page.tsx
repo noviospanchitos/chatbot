@@ -170,12 +170,12 @@ export default function LeadGroupDetailPage() {
   }, [membersData, page, membersTotal]);
 
   if (loadingGroup) {
-    return <div className="p-8 text-sm text-zinc-700">Cargando grupo…</div>;
+    return <div className="p-4 text-sm text-zinc-700 md:p-8">Cargando grupo…</div>;
   }
 
   if (!group) {
     return (
-      <div className="p-8">
+      <div className="p-4 md:p-8">
         <p className="text-sm text-red-600">Grupo no encontrado.</p>
         <Link href="/admin/lead-groups" className="mt-4 inline-block text-teal-700 hover:underline">
           Volver
@@ -185,7 +185,7 @@ export default function LeadGroupDetailPage() {
   }
 
   return (
-    <div className="p-8">
+    <div className="p-4 md:p-8">
       <Link href="/admin/lead-groups" className="text-sm text-teal-700 hover:underline">
         ← Grupos de leads
       </Link>

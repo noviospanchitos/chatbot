@@ -126,7 +126,7 @@ export default function UsersPage() {
   }
 
   return (
-    <div className="p-8">
+    <div className="p-4 md:p-8">
       <PageHeader
         title="Usuarios"
         description="Alta, baja y modificación de agentes y administradores."
@@ -139,8 +139,8 @@ export default function UsersPage() {
 
       {isLoading && <p className="text-sm text-zinc-700">Cargando…</p>}
 
-      <div className="overflow-hidden rounded-lg border border-zinc-200">
-        <table className="w-full text-sm">
+      <div className="overflow-x-auto rounded-lg border border-zinc-200">
+        <table className="w-full min-w-[36rem] text-sm">
           <thead className="bg-zinc-100">
             <tr className="text-left">
               <th className="px-4 py-3 font-semibold text-zinc-900">Nombre</th>
