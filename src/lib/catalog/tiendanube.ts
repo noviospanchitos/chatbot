@@ -149,7 +149,8 @@ function shortPrice(price: string): string {
  * (los que no figuran no tienen stock), para no pasar el límite de tokens del modelo.
  */
 function formatProduct(p: CatalogProduct): string {
-  const path = new URL(p.url).pathname;
+  // Solo el identificador del producto: el link completo es <tienda>/productos/<id>/
+  const slug = new URL(p.url).pathname.replace(/^\/productos\//, "").replace(/\/$/, "");
   const inStock = p.variants.filter(hasStock);
 
   const prices = [...new Set(inStock.map((v) => v.price))];
@@ -162,21 +163,18 @@ function formatProduct(p: CatalogProduct): string {
   const variantText = (v: CatalogVariant) =>
     `${v.label || "único"}${prices.length > 1 ? ` ${shortPrice(v.price)}` : ""}`;
 
-  return `- ${p.name} | ${priceText} | talles: ${inStock.map(variantText).join(", ")} | ${path}`;
+  return `- ${p.name} | ${priceText} | talles: ${inStock.map(variantText).join(", ")} | ${slug}`;
 }
 
+/** Solo productos con stock (los agotados no se listan), para no pasar el límite de tokens del modelo. */
 export function formatCatalogText(products: CatalogProduct[], storeUrl: string, syncedAt: Date): string {
   const byName = (a: CatalogProduct, b: CatalogProduct) => a.name.localeCompare(b.name, "es");
   const available = products.filter((p) => p.variants.some(hasStock)).sort(byName);
-  const soldOut = products.filter((p) => !p.variants.some(hasStock)).sort(byName);
 
   const fecha = syncedAt.toLocaleString("es-AR", { timeZone: "America/Argentina/Buenos_Aires" });
-  const lines = [
-    `Tienda: ${normalizeStoreUrl(storeUrl).origin} — actualizado ${fecha}`,
+  const origin = normalizeStoreUrl(storeUrl).origin;
+  return [
+    `Tienda: ${origin} — actualizado ${fecha} — link de cada producto: ${origin}/productos/<id>/`,
     ...available.map(formatProduct),
-  ];
-  if (soldOut.length > 0) {
-    lines.push(`AGOTADOS (sin stock en ningún talle): ${soldOut.map((p) => p.name).join(", ")}`);
-  }
-  return lines.join("\n");
+  ].join("\n");
 }

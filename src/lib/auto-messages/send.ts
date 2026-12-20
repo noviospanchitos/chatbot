@@ -38,12 +38,12 @@ export async function sendAutoMessageForRule(params: {
     if (!bot.activo) {
       return { ok: false, reason: "bot_inactive" };
     }
-    // Últimos 20 mensajes (los más recientes), en orden cronológico
+    // Últimos 10 mensajes (los más recientes), en orden cronológico: entra en el límite de tokens del modelo
     const messages = (
       await prisma.message.findMany({
         where: { conversationId: conversation.id },
         orderBy: { sentAt: "desc" },
-        take: 20,
+        take: 10,
       })
     ).reverse();
     try {

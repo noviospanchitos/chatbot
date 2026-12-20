@@ -27,10 +27,9 @@ CATÁLOGO ACTUAL DE LA TIENDA (stock real por talle, sincronizado automáticamen
 Reglas de stock:
 - Esta lista es la única fuente válida de productos, precios, talles y stock. Si hay diferencias con lo dicho antes, vale esta lista.
 - Cada producto lista en "talles:" SOLO los talles con stock. Si el talle que piden no aparece ahí, no hay: decilo claramente y ofrecé los talles disponibles o un modelo parecido con stock.
-- Los productos de la línea "AGOTADOS" no tienen stock: no los ofrezcas como disponibles.
 - "transf." es el precio pagando por transferencia o efectivo.
-- Si un producto no está en la lista, no lo tenemos.
-- Para mandar el link de un producto, usá el dominio de la tienda + la ruta que figura al final de la línea.
+- La lista tiene solo productos con stock. Si uno no está, no lo tenemos o se agotó: decilo y ofrecé algo parecido.
+- Link de un producto: el dominio de la tienda + "/productos/" + el id del final de su línea + "/".
 
 ${bot.catalogText.trim()}`;
 }

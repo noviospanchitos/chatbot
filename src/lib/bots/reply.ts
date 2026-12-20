@@ -25,12 +25,12 @@ export async function tryBotReply(conversationId: number) {
   if (!conversation.bot.activo) return;
   if (!conversation.persona.telefono) return;
 
-  // Últimos 20 mensajes (los más recientes), en orden cronológico
+  // Últimos 10 mensajes (los más recientes), en orden cronológico: entra en el límite de tokens del modelo
   const messages = (
     await prisma.message.findMany({
       where: { conversationId },
       orderBy: { sentAt: "desc" },
-      take: 20,
+      take: 10,
     })
   ).reverse();
 
