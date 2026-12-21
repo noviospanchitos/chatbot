@@ -3,13 +3,15 @@ import { sendZernioImageMessage, sendZernioTextMessage } from "@/lib/zernio/send
 import { WhatsAppApiError } from "./errors";
 
 /**
- * Por dónde salen los mensajes de WhatsApp.
- * WHATSAPP_PROVIDER=zernio  → Zernio
- * cualquier otro valor o vacío → Kapso (como funcionaba antes)
- * Cambiar esta variable en Railway es la forma de pasar de uno a otro (y de volver atrás).
+ * Por dónde sale cada respuesta: por el mismo camino por el que llegó la conversación.
+ * - Si la conversación entró por Zernio (tiene zernioConversationId) → Zernio
+ * - Si no → Kapso, como funcionaba antes
+ * WHATSAPP_PROVIDER=zernio fuerza Zernio para todo (cuando Kapso ya esté desconectado).
+ * Así se puede probar Zernio con un número de prueba sin tocar lo que hoy anda con Kapso.
  */
-export function whatsappProvider(): "zernio" | "kapso" {
-  return process.env.WHATSAPP_PROVIDER?.trim().toLowerCase() === "zernio" ? "zernio" : "kapso";
+function useZernio(target: SendTarget): boolean {
+  if (target.zernioConversationId) return true;
+  return process.env.WHATSAPP_PROVIDER?.trim().toLowerCase() === "zernio";
 }
 
 export interface SendTarget {
@@ -31,7 +33,7 @@ function requireZernioConversation(target: SendTarget): string {
 }
 
 export async function sendWhatsAppText(target: SendTarget, text: string): Promise<{ wamid: string | null }> {
-  if (whatsappProvider() === "zernio") {
+  if (useZernio(target)) {
     return sendZernioTextMessage({
       accountId: target.channelExternalId,
       conversationId: requireZernioConversation(target),
@@ -46,7 +48,7 @@ export async function sendWhatsAppImage(
   imageUrl: string,
   caption?: string
 ): Promise<{ wamid: string | null }> {
-  if (whatsappProvider() === "zernio") {
+  if (useZernio(target)) {
     return sendZernioImageMessage({
       accountId: target.channelExternalId,
       conversationId: requireZernioConversation(target),
