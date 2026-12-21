@@ -41,7 +41,14 @@ export async function POST(req: Request) {
     }
 
     const raw = await generateBotReplyText({
-      promptText: buildBotSystemPrompt(bot),
+      promptText: buildBotSystemPrompt(
+        bot,
+        body.messages
+          .filter((m) => m.direction === "inbound" && m.body)
+          .slice(-2)
+          .map((m) => m.body)
+          .join("\n")
+      ),
       model: bot.model,
       messages: body.messages,
     });

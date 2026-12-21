@@ -9,6 +9,15 @@ import { extractHandoffs, notifyHandoff } from "@/lib/bots/handoff";
 const BOT_MODEL = process.env.OPENAI_BOT_MODEL || "gpt-4.1-mini";
 const IMAGE_REPEAT_WINDOW_MS = 24 * 60 * 60 * 1000;
 
+/** Lo que escribió el cliente en sus últimos 2 mensajes (para detectar el talle que pide). */
+function recentLeadText(messages: Array<{ direction: string; body: string | null }>): string {
+  return messages
+    .filter((m) => m.direction === "inbound" && m.body)
+    .slice(-2)
+    .map((m) => m.body)
+    .join("\n");
+}
+
 export async function tryBotReply(conversationId: number) {
   const apiKey = process.env.API_KEY_OPENAI;
   if (!apiKey) return;
@@ -41,7 +50,7 @@ export async function tryBotReply(conversationId: number) {
     model: conversation.bot.model || BOT_MODEL,
     temperature: 0.7,
     messages: [
-      { role: "system", content: buildBotSystemPrompt(conversation.bot) },
+      { role: "system", content: buildBotSystemPrompt(conversation.bot, recentLeadText(messages)) },
       {
         role: "user",
         content: history
