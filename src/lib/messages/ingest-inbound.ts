@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import type { ParsedKapsoMessage } from "@/lib/kapso/parse-webhook";
 import {
@@ -7,7 +8,11 @@ import {
 } from "@/lib/conversations/resolve";
 import { tryBotReply } from "@/lib/bots/reply";
 
-export async function ingestInboundKapsoMessage(parsed: ParsedKapsoMessage) {
+/** Sirve para Kapso y para Zernio: Zernio además trae el id de su conversación. */
+export async function ingestInboundKapsoMessage(
+  parsed: ParsedKapsoMessage & { zernioConversationId?: string | null },
+  options: { replyInBackground?: boolean } = {}
+) {
   if (!parsed.phoneNumberId || !parsed.pacientePhone) {
     return { ok: false, reason: "missing_phone" as const };
   }
@@ -35,7 +40,16 @@ export async function ingestInboundKapsoMessage(parsed: ParsedKapsoMessage) {
     (parsed.transcript ? `[Audio] ${parsed.transcript}` : null) ||
     (parsed.mediaUrl ? `[${parsed.type}]` : null);
 
-  await prisma.message.create({
+  // Guardamos el id de Zernio para poder responder en esa conversación
+  if (parsed.zernioConversationId && conversation.zernioConversationId !== parsed.zernioConversationId) {
+    await prisma.conversation.update({
+      where: { id: conversation.id },
+      data: { zernioConversationId: parsed.zernioConversationId },
+    });
+  }
+
+  try {
+    await prisma.message.create({
     data: {
       conversationId: conversation.id,
       direction: "inbound",
@@ -49,6 +63,14 @@ export async function ingestInboundKapsoMessage(parsed: ParsedKapsoMessage) {
       metadata: parsed.raw as object,
     },
   });
+  } catch (e) {
+    // Dos entregas del mismo mensaje al mismo tiempo: la base de datos frena la segunda
+    // (kapsoWamid es único). Se trata como duplicado y el bot no responde dos veces.
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
+      return { ok: true, duplicate: true, conversationId: conversation.id };
+    }
+    throw e;
+  }
 
   await prisma.$transaction([
     prisma.conversation.update({
@@ -65,13 +87,19 @@ export async function ingestInboundKapsoMessage(parsed: ParsedKapsoMessage) {
   ]);
 
   if (conversation.agentStatus === "ON") {
-    await tryBotReply(conversation.id).catch((e) => {
-      console.error("[bot-reply]", e);
-    });
+    const reply = () =>
+      tryBotReply(conversation.id).catch((e) => {
+        console.error("[bot-reply]", e);
+      });
+    // Zernio: el mensaje ya quedó guardado; la respuesta de la IA (lenta) va en segundo plano
+    if (options.replyInBackground) setImmediate(reply);
+    else await reply();
   }
 
   const { syncConversationMessageTimes } = await import("@/lib/auto-messages/sync-message-times");
-  await syncConversationMessageTimes(conversation.id).catch(() => {});
+  await syncConversationMessageTimes(conversation.id).catch((e) => {
+    console.error(`[ingest] conv=${conversation.id} no se pudieron sincronizar los tiempos:`, e);
+  });
 
   return { ok: true, conversationId: conversation.id, duplicate: false };
 }

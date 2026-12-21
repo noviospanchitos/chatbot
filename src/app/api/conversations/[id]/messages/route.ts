@@ -3,7 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireSession, requirePerm } from "@/lib/api-auth";
 import { canReadConversation, canSendMessage } from "@/lib/auth/permissions";
-import { sendKapsoTextMessage } from "@/lib/kapso/send-message";
+import { sendWhatsAppText, targetFromConversation } from "@/lib/whatsapp/send";
 import { jsonResponse } from "@/lib/serialize-json";
 import { apiError } from "@/lib/api-errors";
 
@@ -69,11 +69,7 @@ export async function POST(
   try {
     const { text } = postSchema.parse(await req.json());
 
-    const { wamid } = await sendKapsoTextMessage({
-      phoneNumberId: conv.channel.kapsoPhoneNumberId,
-      to: conv.persona.telefono,
-      text,
-    });
+    const { wamid } = await sendWhatsAppText(targetFromConversation(conv), text);
 
     const now = new Date();
     const message = await prisma.message.create({

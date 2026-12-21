@@ -1,7 +1,7 @@
 import type { AutoMessageRule, Bot, Channel, Conversation, Persona } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { sendKapsoTextMessage } from "@/lib/kapso/send-message";
-import { KapsoApiError } from "@/lib/kapso/errors";
+import { sendWhatsAppText, targetFromConversation } from "@/lib/whatsapp/send";
+import { WhatsAppApiError } from "@/lib/whatsapp/errors";
 import { renderAutoMessageTemplate } from "./render-template";
 import { generateAutoMessageAiText } from "./generate-ai";
 import { buildBotSystemPrompt } from "@/lib/bots/system-prompt";
@@ -66,11 +66,7 @@ export async function sendAutoMessageForRule(params: {
   }
 
   try {
-    const { wamid } = await sendKapsoTextMessage({
-      phoneNumberId: conversation.channel.kapsoPhoneNumberId,
-      to: conversation.persona.telefono,
-      text,
-    });
+    const { wamid } = await sendWhatsAppText(targetFromConversation(conversation), text);
 
     const now = new Date();
     await prisma.$transaction([
@@ -105,7 +101,7 @@ export async function sendAutoMessageForRule(params: {
 
     return { ok: true };
   } catch (e) {
-    if (e instanceof KapsoApiError && e.message.includes("24-hour")) {
+    if (e instanceof WhatsAppApiError && e.outsideWindow) {
       return { ok: false, reason: "outside_24h_window" };
     }
     throw e;

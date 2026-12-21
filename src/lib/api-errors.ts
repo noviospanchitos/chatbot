@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
-import { KapsoApiError } from "@/lib/kapso/errors";
+import { WhatsAppApiError } from "@/lib/whatsapp/errors";
 
 export function apiError(e: unknown) {
   if (e instanceof ZodError) {
@@ -9,7 +9,7 @@ export function apiError(e: unknown) {
       { status: 400 }
     );
   }
-  if (e instanceof KapsoApiError) {
+  if (e instanceof WhatsAppApiError) {
     const status = e.statusCode >= 400 && e.statusCode < 500 ? e.statusCode : 422;
     return NextResponse.json({ error: e.message }, { status });
   }

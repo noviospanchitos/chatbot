@@ -7,6 +7,8 @@ function isPublicPath(pathname: string, method: string): boolean {
   if (pathname === "/api/auth/login" && method === "POST") return true;
   if (pathname === "/api/auth/logout" && method === "POST") return true;
   if (pathname === "/api/webhooks/kapso" && method === "POST") return true;
+  // Zernio: público, pero la ruta verifica la firma HMAC antes de procesar nada
+  if (pathname === "/api/webhooks/zernio" && method === "POST") return true;
   if (pathname === "/api/cron/auto-messages" && method === "POST") return true;
   return false;
 }

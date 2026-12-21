@@ -1,16 +1,15 @@
-export class KapsoApiError extends Error {
-  constructor(
-    message: string,
-    public readonly statusCode: number
-  ) {
-    super(message);
+import { OUTSIDE_WINDOW_MESSAGE, WhatsAppApiError } from "@/lib/whatsapp/errors";
+
+export class KapsoApiError extends WhatsAppApiError {
+  constructor(message: string, statusCode: number) {
+    super(message, statusCode, message === OUTSIDE_WINDOW_MESSAGE);
     this.name = "KapsoApiError";
   }
 }
 
 function translateKapsoMessage(msg: string): string {
   if (msg.includes("24-hour window")) {
-    return "WhatsApp no permite mensajes de texto libre fuera de la ventana de 24 horas. El contacto debe escribir primero o hay que enviar una plantilla aprobada.";
+    return OUTSIDE_WINDOW_MESSAGE;
   }
   return msg;
 }

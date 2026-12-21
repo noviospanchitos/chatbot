@@ -1,6 +1,6 @@
 import OpenAI from "openai";
 import { prisma } from "@/lib/prisma";
-import { sendKapsoImageMessage, sendKapsoTextMessage } from "@/lib/kapso/send-message";
+import { sendWhatsAppImage, sendWhatsAppText, targetFromConversation } from "@/lib/whatsapp/send";
 import { buildTranscriptLines } from "@/lib/messages/build-transcript";
 import { buildBotSystemPrompt } from "@/lib/bots/system-prompt";
 import { extractBotImages } from "@/lib/bots/media";
@@ -60,12 +60,11 @@ export async function tryBotReply(conversationId: number) {
   console.log(
     `[bot-reply] conv=${conversationId} imagenes pedidas: ${images.map((i) => i.key).join(",") || "ninguna"} | derivaciones: ${reasons.join(",") || "ninguna"}`
   );
-  const phoneNumberId = conversation.channel.kapsoPhoneNumberId;
-  const to = conversation.persona.telefono;
+  const target = targetFromConversation(conversation);
   let lastSent: { body: string; at: Date } | null = null;
 
   if (text) {
-    const { wamid } = await sendKapsoTextMessage({ phoneNumberId, to, text });
+    const { wamid } = await sendWhatsAppText(target, text);
     const now = new Date();
     await prisma.message.create({
       data: {
@@ -98,12 +97,7 @@ export async function tryBotReply(conversationId: number) {
     }
 
     try {
-      const { wamid } = await sendKapsoImageMessage({
-        phoneNumberId,
-        to,
-        imageUrl: image.url,
-        caption: image.caption,
-      });
+      const { wamid } = await sendWhatsAppImage(target, image.url, image.caption);
       const now = new Date();
       await prisma.message.create({
         data: {

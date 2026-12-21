@@ -100,7 +100,7 @@ export default function ChannelsConfigPage() {
     <div className="p-4 md:p-8">
       <PageHeader
         title="Canales"
-        description="Líneas de WhatsApp conectadas a Kapso."
+        description="Líneas de WhatsApp conectadas a Kapso o Zernio."
         action={
           <button type="button" className={btnPrimary()} onClick={openCreate}>
             + Nuevo canal
@@ -128,7 +128,7 @@ export default function ChannelsConfigPage() {
                 </div>
                 <div className="text-sm text-zinc-700">{c.slug}</div>
                 <div className="mt-1 font-mono text-xs text-zinc-600">
-                  Kapso: {c.kapsoPhoneNumberId}
+                  ID: {c.kapsoPhoneNumberId}
                 </div>
                 {c.channelBots && c.channelBots.length > 0 && (
                   <div className="mt-2 text-xs text-zinc-600">
@@ -188,7 +188,7 @@ export default function ChannelsConfigPage() {
               required
             />
           </FormField>
-          <FormField label="Kapso Phone Number ID">
+          <FormField label="ID del canal (Kapso: Phone Number ID · Zernio: ID de la cuenta)">
             <input
               className={inputClass}
               value={form.kapsoPhoneNumberId}
