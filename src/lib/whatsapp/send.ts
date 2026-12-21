@@ -9,7 +9,7 @@ import { WhatsAppApiError } from "./errors";
  * WHATSAPP_PROVIDER=zernio fuerza Zernio para todo (cuando Kapso ya esté desconectado).
  * Así se puede probar Zernio con un número de prueba sin tocar lo que hoy anda con Kapso.
  */
-function useZernio(target: SendTarget): boolean {
+function viaZernio(target: SendTarget): boolean {
   if (target.zernioConversationId) return true;
   return process.env.WHATSAPP_PROVIDER?.trim().toLowerCase() === "zernio";
 }
@@ -33,7 +33,7 @@ function requireZernioConversation(target: SendTarget): string {
 }
 
 export async function sendWhatsAppText(target: SendTarget, text: string): Promise<{ wamid: string | null }> {
-  if (useZernio(target)) {
+  if (viaZernio(target)) {
     return sendZernioTextMessage({
       accountId: target.channelExternalId,
       conversationId: requireZernioConversation(target),
@@ -48,7 +48,7 @@ export async function sendWhatsAppImage(
   imageUrl: string,
   caption?: string
 ): Promise<{ wamid: string | null }> {
-  if (useZernio(target)) {
+  if (viaZernio(target)) {
     return sendZernioImageMessage({
       accountId: target.channelExternalId,
       conversationId: requireZernioConversation(target),
