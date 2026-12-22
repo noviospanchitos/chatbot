@@ -9,6 +9,14 @@ import { extractHandoffs, notifyHandoff } from "@/lib/bots/handoff";
 const BOT_MODEL = process.env.OPENAI_BOT_MODEL || "gpt-4.1-mini";
 const IMAGE_REPEAT_WINDOW_MS = 24 * 60 * 60 * 1000;
 
+/** Groq: 413 (pedido muy grande) o 429 por tokens (pedido más grande que el límite por minuto). */
+function isTooLargeError(e: unknown): boolean {
+  if (!e || typeof e !== "object") return false;
+  const err = e as { status?: number; code?: string; type?: string; error?: { type?: string } };
+  if (err.status === 413) return true;
+  return err.status === 429 && (err.type === "tokens" || err.error?.type === "tokens" || err.code === "rate_limit_exceeded");
+}
+
 /** Lo que escribió el cliente en sus últimos 2 mensajes (para detectar el talle que pide). */
 function recentLeadText(messages: Array<{ direction: string; body: string | null }>): string {
   return messages
@@ -43,22 +51,36 @@ export async function tryBotReply(conversationId: number) {
     })
   ).reverse();
 
-  const history = buildTranscriptLines(messages);
   const client = new OpenAI({ apiKey });
+  const leadText = recentLeadText(messages);
 
-  const completion = await client.chat.completions.create({
-    model: conversation.bot.model || BOT_MODEL,
-    temperature: 0.7,
-    messages: [
-      { role: "system", content: buildBotSystemPrompt(conversation.bot, recentLeadText(messages)) },
-      {
-        role: "user",
-        content: history
-          ? `Historial:\n${history}\n\nRespondé al último mensaje del lead.`
-          : "El lead acaba de escribir. Respondé con un saludo breve.",
-      },
-    ],
-  });
+  const ask = (systemPrompt: string, msgs: typeof messages) => {
+    const history = buildTranscriptLines(msgs);
+    return client.chat.completions.create({
+      model: conversation.bot.model || BOT_MODEL,
+      temperature: 0.7,
+      messages: [
+        { role: "system", content: systemPrompt },
+        {
+          role: "user",
+          content: history
+            ? `Historial:\n${history}\n\nRespondé al último mensaje del lead.`
+            : "El lead acaba de escribir. Respondé con un saludo breve.",
+        },
+      ],
+    });
+  };
+
+  let completion;
+  try {
+    completion = await ask(buildBotSystemPrompt(conversation.bot, leadText), messages);
+  } catch (e) {
+    if (!isTooLargeError(e)) throw e;
+    // El modelo gratuito (Groq) rechaza pedidos de más de 8.000 tokens por minuto.
+    // En vez de no responder, reintentamos con catálogo resumido y menos historial.
+    console.warn(`[bot-reply] conv=${conversationId} pedido muy largo, reintento con versión corta`);
+    completion = await ask(buildBotSystemPrompt(conversation.bot, leadText, { compact: true }), messages.slice(-4));
+  }
 
   const raw = completion.choices[0]?.message?.content?.trim();
   if (!raw) return;
